@@ -13,6 +13,6 @@
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
-    "vite": "^5.4.11"
+    "vite": "^8.4.1"
   }
 }
