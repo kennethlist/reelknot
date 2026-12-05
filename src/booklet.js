@@ -63,24 +63,43 @@ async function loadImage(name) {
   return bytes
 }
 
+// settings.pages/pageMonths/pageWeeks/title/subtitle describe the (first)
+// booklet. With settings.duplex, settings.second holds the same fields for a
+// second booklet, imposed the same way on a second PDF page so a duplex
+// printer puts it on the back of the sheet.
 export async function generateBooklet(settings) {
   const doc = await PDFDocument.create()
   doc.setTitle(settings.title || 'Booklet')
   const [W, H] = PAPER_SIZES[settings.paper].size
-  const page = doc.addPage([W, H])
+  const faces = [doc.addPage([W, H])]
+  if (settings.duplex) faces.push(doc.addPage([W, H]))
   const font = await doc.embedFont(StandardFonts.Helvetica)
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
 
-  const cw = W / 4
-  const ch = H / 2
+  const booklets = [settings]
+  if (settings.duplex) booklets.push({ ...settings, ...settings.second })
 
   // Pages that use a picture (the knot diagrams) have it embedded once here.
   const images = {}
-  for (const key of new Set(settings.pages)) {
+  for (const key of new Set(booklets.flatMap((b) => b.pages))) {
     const name = TEMPLATES[key]?.image
     if (!name || images[name]) continue
     images[name] = await doc.embedJpg(await loadImage(name))
   }
+
+  booklets.forEach((b, i) => {
+    const face = faces[i]
+    drawPages(face, b, { W, H, font, bold, images })
+    if (settings.showGuides) drawGuides(face, font, W, H)
+    if (settings.showRuler) drawRulers(face, font, W, H)
+  })
+
+  return doc.save()
+}
+
+function drawPages(page, settings, { W, H, font, bold, images }) {
+  const cw = W / 4
+  const ch = H / 2
   // With the ruler on, every page's content is lifted clear of the ruler
   // band (each page's bottom edge is a sheet edge), and the page number
   // sits in the gap between the ticks and the content.
@@ -139,11 +158,6 @@ export async function generateBooklet(settings) {
     }
     page.pushOperators(popGraphicsState())
   }
-
-  if (settings.showGuides) drawGuides(page, font, W, H)
-  if (settings.showRuler) drawRulers(page, font, W, H)
-
-  return doc.save()
 }
 
 // Rulers run along both long edges of the sheet. Because the top row is

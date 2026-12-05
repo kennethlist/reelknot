@@ -20,6 +20,13 @@
           <label for="paper">Paper</label>
           <select id="paper"></select>
         </div>
+        <div class="field-row">
+          <label for="sides">Sides</label>
+          <select id="sides">
+            <option value="single">Single-sided, 1 booklet</option>
+            <option value="duplex">Double-sided, 2 booklets</option>
+          </select>
+        </div>
         <label class="check"><input type="checkbox" id="showGuides" /> Fold &amp; cut guides</label>
         <label class="check"><input type="checkbox" id="showPageNumbers" /> Page numbers</label>
         <label class="check"><input type="checkbox" id="showRuler" /> Ruler (in &amp; cm)</label>
@@ -50,7 +57,7 @@
       </section>
 
       <section>
-        <h2>Pages</h2>
+        <h2 id="pagesHeading">Pages</h2>
         <div class="field-row">
           <label for="preset">Booklet</label>
           <select id="preset"></select>
@@ -58,11 +65,30 @@
         <div id="pages"></div>
       </section>
 
+      <section class="duplex-only">
+        <h2>Second booklet</h2>
+        <div class="field-row">
+          <label for="title2">Title</label>
+          <input type="text" id="title2" value="My Booklet" />
+        </div>
+        <div class="field-row">
+          <label for="subtitle2">Subtitle</label>
+          <input type="text" id="subtitle2" value="" placeholder="optional" />
+        </div>
+        <div class="field-row">
+          <label for="preset2">Booklet</label>
+          <select id="preset2"></select>
+        </div>
+        <div id="pages2"></div>
+      </section>
+
       <button id="download" class="btn-primary">Download PDF</button>
 
       <footer>
         <p>Print at 100% scale. Fold in half 3 times to crease, unfold, cut the
         marked slit in the middle, then fold into a booklet.</p>
+        <p class="duplex-only">Double-sided: the first booklet on the
+        front, the second on the back.</p>
       </footer>
     </aside>
 

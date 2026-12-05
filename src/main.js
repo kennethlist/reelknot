@@ -71,9 +71,13 @@ const WEEK_CHOICES = [
 
 const els = {
   preset: document.getElementById('preset'),
+  preset2: document.getElementById('preset2'),
   paper: document.getElementById('paper'),
+  sides: document.getElementById('sides'),
   title: document.getElementById('title'),
   subtitle: document.getElementById('subtitle'),
+  title2: document.getElementById('title2'),
+  subtitle2: document.getElementById('subtitle2'),
   month: document.getElementById('month'),
   year: document.getElementById('year'),
   showGuides: document.getElementById('showGuides'),
@@ -81,6 +85,8 @@ const els = {
   showRuler: document.getElementById('showRuler'),
   highContrast: document.getElementById('highContrast'),
   pages: document.getElementById('pages'),
+  pages2: document.getElementById('pages2'),
+  pagesHeading: document.getElementById('pagesHeading'),
   preview: document.getElementById('preview'),
   download: document.getElementById('download'),
 }
@@ -88,78 +94,108 @@ const els = {
 for (const [key, { label }] of Object.entries(PAPER_SIZES)) {
   els.paper.add(new Option(label, key))
 }
-for (const [key, { label }] of Object.entries(PRESETS)) {
-  els.preset.add(new Option(label, key))
-}
-els.preset.add(new Option('Custom', 'custom'))
 
 MONTHS.forEach((name, i) => els.month.add(new Option(name, i)))
 const now = new Date()
 els.month.value = now.getMonth()
 els.year.value = now.getFullYear()
 
-const pageRows = Array.from({ length: 8 }, (_, i) => {
-  const row = document.createElement('div')
-  row.className = 'field-row'
-  const label = document.createElement('label')
-  label.textContent = `Page ${i + 1}`
-  const select = document.createElement('select')
-  for (const group of GROUPS) {
-    const optgroup = document.createElement('optgroup')
-    optgroup.label = group
-    for (const [key, tpl] of Object.entries(TEMPLATES)) {
-      if (tpl.group === group) optgroup.append(new Option(tpl.label, key))
+// One booklet's preset menu and eight page rows. `onPreset` runs after a
+// preset is applied (the first booklet's preset also sets the ruler toggle).
+function createBookletPicker(presetSelect, container, onPreset) {
+  for (const [key, { label }] of Object.entries(PRESETS)) {
+    presetSelect.add(new Option(label, key))
+  }
+  presetSelect.add(new Option('Custom', 'custom'))
+
+  const rows = Array.from({ length: 8 }, (_, i) => {
+    const row = document.createElement('div')
+    row.className = 'field-row'
+    const label = document.createElement('label')
+    label.textContent = `Page ${i + 1}`
+    const select = document.createElement('select')
+    for (const group of GROUPS) {
+      const optgroup = document.createElement('optgroup')
+      optgroup.label = group
+      for (const [key, tpl] of Object.entries(TEMPLATES)) {
+        if (tpl.group === group) optgroup.append(new Option(tpl.label, key))
+      }
+      select.append(optgroup)
     }
-    select.append(optgroup)
+    // Month picker, shown only for month-calendar templates. 'Auto' continues
+    // from the previous calendar page on the sheet.
+    const monthSelect = document.createElement('select')
+    monthSelect.className = 'page-month'
+    monthSelect.add(new Option('Auto', 'auto'))
+    MONTHS.forEach((name, m) => monthSelect.add(new Option(name.slice(0, 3), m)))
+    monthSelect.value = 'auto'
+    monthSelect.addEventListener('input', scheduleUpdate)
+    // Week picker for week-based templates ('Auto' continues from the
+    // previous week page; explicit choices are offsets from the current week).
+    const weekSelect = document.createElement('select')
+    weekSelect.className = 'page-month'
+    for (const [value, text] of WEEK_CHOICES) {
+      weekSelect.add(new Option(text, value))
+    }
+    weekSelect.addEventListener('input', scheduleUpdate)
+    const syncPickerVisibility = () => {
+      monthSelect.style.display = TEMPLATES[select.value]?.usesMonth ? '' : 'none'
+      weekSelect.style.display = TEMPLATES[select.value]?.usesWeek ? '' : 'none'
+    }
+    select.addEventListener('input', () => {
+      syncPickerVisibility()
+      presetSelect.value = 'custom'
+      scheduleUpdate()
+    })
+    row.append(label, select, monthSelect, weekSelect)
+    container.append(row)
+    return { select, monthSelect, weekSelect, syncPickerVisibility }
+  })
+
+  function applyPreset(key) {
+    const preset = PRESETS[key]
+    if (!preset) return
+    rows.forEach((r, i) => {
+      r.select.value = preset.pages[i]
+      r.monthSelect.value = preset.months?.[i] ?? 'auto'
+      r.weekSelect.value = preset.weeks?.[i] ?? 'auto'
+      r.syncPickerVisibility()
+    })
+    onPreset?.(preset)
   }
-  // Month picker, shown only for month-calendar templates. 'Auto' continues
-  // from the previous calendar page on the sheet.
-  const monthSelect = document.createElement('select')
-  monthSelect.className = 'page-month'
-  monthSelect.add(new Option('Auto', 'auto'))
-  MONTHS.forEach((name, m) => monthSelect.add(new Option(name.slice(0, 3), m)))
-  monthSelect.value = 'auto'
-  monthSelect.addEventListener('input', scheduleUpdate)
-  // Week picker for week-based templates ('Auto' continues from the
-  // previous week page; explicit choices are offsets from the current week).
-  const weekSelect = document.createElement('select')
-  weekSelect.className = 'page-month'
-  for (const [value, text] of WEEK_CHOICES) {
-    weekSelect.add(new Option(text, value))
-  }
-  weekSelect.addEventListener('input', scheduleUpdate)
-  const syncPickerVisibility = () => {
-    monthSelect.style.display = TEMPLATES[select.value]?.usesMonth ? '' : 'none'
-    weekSelect.style.display = TEMPLATES[select.value]?.usesWeek ? '' : 'none'
-  }
-  select.addEventListener('input', () => {
-    syncPickerVisibility()
-    els.preset.value = 'custom'
+
+  presetSelect.addEventListener('input', () => {
+    applyPreset(presetSelect.value)
     scheduleUpdate()
   })
-  row.append(label, select, monthSelect, weekSelect)
-  els.pages.append(row)
-  return { select, monthSelect, weekSelect, syncPickerVisibility }
-})
 
-function applyPreset(key) {
-  const preset = PRESETS[key]
-  if (!preset) return
-  pageRows.forEach((r, i) => {
-    r.select.value = preset.pages[i]
-    r.monthSelect.value = preset.months?.[i] ?? 'auto'
-    r.weekSelect.value = preset.weeks?.[i] ?? 'auto'
-    r.syncPickerVisibility()
-  })
-  els.showRuler.checked = Boolean(preset.showRuler)
+  return {
+    applyPreset(key) {
+      presetSelect.value = key
+      applyPreset(key)
+    },
+    read: () => ({
+      pages: rows.map((r) => r.select.value),
+      pageMonths: rows.map((r) => r.monthSelect.value),
+      pageWeeks: rows.map((r) => r.weekSelect.value),
+    }),
+  }
 }
 
-els.preset.value = DEFAULT_PRESET
-applyPreset(DEFAULT_PRESET)
-els.preset.addEventListener('input', () => {
-  applyPreset(els.preset.value)
-  scheduleUpdate()
+const booklet1 = createBookletPicker(els.preset, els.pages, (preset) => {
+  els.showRuler.checked = Boolean(preset.showRuler)
 })
+const booklet2 = createBookletPicker(els.preset2, els.pages2)
+booklet1.applyPreset(DEFAULT_PRESET)
+booklet2.applyPreset('notes')
+
+function syncSides() {
+  const duplex = els.sides.value === 'duplex'
+  document.body.classList.toggle('duplex', duplex)
+  els.pagesHeading.textContent = duplex ? 'First booklet' : 'Pages'
+}
+syncSides()
+els.sides.addEventListener('input', syncSides)
 
 function readSettings() {
   // Sunday of the current week; week pages advance from here.
@@ -168,6 +204,7 @@ function readSettings() {
   return {
     weekStart: sunday.getTime(),
     paper: els.paper.value,
+    duplex: els.sides.value === 'duplex',
     title: els.title.value,
     subtitle: els.subtitle.value,
     month: Number(els.month.value),
@@ -176,9 +213,12 @@ function readSettings() {
     showPageNumbers: els.showPageNumbers.checked,
     showRuler: els.showRuler.checked,
     highContrast: els.highContrast.checked,
-    pages: pageRows.map((r) => r.select.value),
-    pageMonths: pageRows.map((r) => r.monthSelect.value),
-    pageWeeks: pageRows.map((r) => r.weekSelect.value),
+    ...booklet1.read(),
+    second: {
+      title: els.title2.value,
+      subtitle: els.subtitle2.value,
+      ...booklet2.read(),
+    },
   }
 }
 
@@ -200,7 +240,7 @@ function scheduleUpdate() {
   timer = setTimeout(() => update().catch(console.error), 150)
 }
 
-for (const el of [els.paper, els.title, els.subtitle, els.month, els.year, els.showGuides, els.showPageNumbers, els.showRuler, els.highContrast]) {
+for (const el of [els.paper, els.sides, els.title, els.subtitle, els.title2, els.subtitle2, els.month, els.year, els.showGuides, els.showPageNumbers, els.showRuler, els.highContrast]) {
   el.addEventListener('input', scheduleUpdate)
 }
 

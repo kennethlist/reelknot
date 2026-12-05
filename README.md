@@ -22,6 +22,13 @@ The 8 mini-pages are imposed onto one landscape sheet; the top row is rotated
 Print at 100% scale, fold in half three times to crease, unfold, cut the
 marked slit along the middle, then fold into a booklet.
 
+### Double-sided: two booklets per sheet
+
+Set **Sides** to *Double-sided, 2 booklets* to pick a second booklet (its own
+title, preset and pages). The PDF then has two pages, each with the usual
+layout: print it double-sided to get the first booklet on the front of the
+sheet and the second on the back.
+
 ## Print maps
 
 `/maps.html` is a second tool on the same site: it prints

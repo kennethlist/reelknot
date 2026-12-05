@@ -344,3 +344,7 @@ body {
 .leaflet-tooltip.print-sheet-code::before {
   display: none;
 }
+
+body:not(.duplex) .duplex-only {
+  display: none !important;
+}
