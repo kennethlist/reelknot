@@ -63,8 +63,8 @@ async function loadImage(name) {
   return bytes
 }
 
-// settings.pages/pageMonths/pageWeeks/title/subtitle describe the (first)
-// booklet. With settings.duplex, settings.second holds the same fields for a
+// settings.pages/pageMonths/pageWeeks/title/subtitle and the show*/
+// highContrast toggles describe the (first) booklet. With settings.duplex, settings.second holds the same fields for a
 // second booklet, imposed the same way on a second PDF page so a duplex
 // printer puts it on the back of the sheet.
 export async function generateBooklet(settings) {
@@ -90,8 +90,8 @@ export async function generateBooklet(settings) {
   booklets.forEach((b, i) => {
     const face = faces[i]
     drawPages(face, b, { W, H, font, bold, images })
-    if (settings.showGuides) drawGuides(face, font, W, H)
-    if (settings.showRuler) drawRulers(face, font, W, H)
+    if (b.showGuides) drawGuides(face, font, W, H)
+    if (b.showRuler) drawRulers(face, font, W, H)
   })
 
   return doc.save()

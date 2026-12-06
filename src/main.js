@@ -6,7 +6,7 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
-// Presets fill all eight page slots (and the sheet toggles) in one go; the
+// Presets fill all eight page slots (and the ruler toggle) in one go; the
 // pages can still be changed one at a time afterwards.
 const PRESETS = {
   planner: {
@@ -84,6 +84,10 @@ const els = {
   showPageNumbers: document.getElementById('showPageNumbers'),
   showRuler: document.getElementById('showRuler'),
   highContrast: document.getElementById('highContrast'),
+  showGuides2: document.getElementById('showGuides2'),
+  showPageNumbers2: document.getElementById('showPageNumbers2'),
+  showRuler2: document.getElementById('showRuler2'),
+  highContrast2: document.getElementById('highContrast2'),
   pages: document.getElementById('pages'),
   pages2: document.getElementById('pages2'),
   pagesHeading: document.getElementById('pagesHeading'),
@@ -100,9 +104,12 @@ const now = new Date()
 els.month.value = now.getMonth()
 els.year.value = now.getFullYear()
 
-// One booklet's preset menu and eight page rows. `onPreset` runs after a
-// preset is applied (the first booklet's preset also sets the ruler toggle).
-function createBookletPicker(presetSelect, container, onPreset) {
+// One booklet's preset menu, eight page rows and its own toggles (guides,
+// page numbers, ruler, contrast), so each side of a double-sided sheet is
+// set independently. Applying a preset also sets that booklet's ruler toggle.
+function createBookletPicker(presetSelect, container, toggles) {
+  for (const el of Object.values(toggles)) el.addEventListener('input', scheduleUpdate)
+
   for (const [key, { label }] of Object.entries(PRESETS)) {
     presetSelect.add(new Option(label, key))
   }
@@ -161,7 +168,7 @@ function createBookletPicker(presetSelect, container, onPreset) {
       r.weekSelect.value = preset.weeks?.[i] ?? 'auto'
       r.syncPickerVisibility()
     })
-    onPreset?.(preset)
+    toggles.showRuler.checked = Boolean(preset.showRuler)
   }
 
   presetSelect.addEventListener('input', () => {
@@ -178,14 +185,23 @@ function createBookletPicker(presetSelect, container, onPreset) {
       pages: rows.map((r) => r.select.value),
       pageMonths: rows.map((r) => r.monthSelect.value),
       pageWeeks: rows.map((r) => r.weekSelect.value),
+      ...Object.fromEntries(Object.entries(toggles).map(([key, el]) => [key, el.checked])),
     }),
   }
 }
 
-const booklet1 = createBookletPicker(els.preset, els.pages, (preset) => {
-  els.showRuler.checked = Boolean(preset.showRuler)
+const booklet1 = createBookletPicker(els.preset, els.pages, {
+  showGuides: els.showGuides,
+  showPageNumbers: els.showPageNumbers,
+  showRuler: els.showRuler,
+  highContrast: els.highContrast,
 })
-const booklet2 = createBookletPicker(els.preset2, els.pages2)
+const booklet2 = createBookletPicker(els.preset2, els.pages2, {
+  showGuides: els.showGuides2,
+  showPageNumbers: els.showPageNumbers2,
+  showRuler: els.showRuler2,
+  highContrast: els.highContrast2,
+})
 booklet1.applyPreset(DEFAULT_PRESET)
 booklet2.applyPreset('notes')
 
@@ -209,10 +225,6 @@ function readSettings() {
     subtitle: els.subtitle.value,
     month: Number(els.month.value),
     year: Number(els.year.value) || now.getFullYear(),
-    showGuides: els.showGuides.checked,
-    showPageNumbers: els.showPageNumbers.checked,
-    showRuler: els.showRuler.checked,
-    highContrast: els.highContrast.checked,
     ...booklet1.read(),
     second: {
       title: els.title2.value,
@@ -240,7 +252,7 @@ function scheduleUpdate() {
   timer = setTimeout(() => update().catch(console.error), 150)
 }
 
-for (const el of [els.paper, els.sides, els.title, els.subtitle, els.title2, els.subtitle2, els.month, els.year, els.showGuides, els.showPageNumbers, els.showRuler, els.highContrast]) {
+for (const el of [els.paper, els.sides, els.title, els.subtitle, els.title2, els.subtitle2, els.month, els.year]) {
   el.addEventListener('input', scheduleUpdate)
 }
 

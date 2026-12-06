@@ -25,7 +25,7 @@ marked slit along the middle, then fold into a booklet.
 ### Double-sided: two booklets per sheet
 
 Set **Sides** to *Double-sided, 2 booklets* to pick a second booklet (its own
-title, preset and pages). The PDF then has two pages, each with the usual
+title, preset, pages and guide / page number / ruler / contrast toggles). The PDF then has two pages, each with the usual
 layout: print it double-sided to get the first booklet on the front of the
 sheet and the second on the back.
 
